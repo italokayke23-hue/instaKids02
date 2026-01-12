@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaKids Oficial 🌈</title>
+    <style>
+        :root { --kids-pink: #FF6B6B; --kids-blue: #4D96FF; --kids-yellow: #FFD93D; --kids-green: #6BCB77; }
+        body { font-family: 'Comic Sans MS', sans-serif; background: #f0f2f5; margin: 0; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 450px; background: white; position: relative; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* LOGIN */
+        #login-screen { position: absolute; inset: 0; background: white; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        .input-box { padding: 12px; border-radius: 12px; border: 2px solid var(--kids-blue); width: 80%; margin: 10px 0; font-family: inherit; }
+
+        /* TELAS */
+        .screen { display: none; flex: 1; overflow-y: auto; padding-bottom: 80px; height: 100%; position: relative; }
+        .active { display: flex; flex-direction: column; }
+
+        /* FEED */
+        .post { border-bottom: 8px solid #f0f2f5; background: white; position: relative; }
+        .post-img { width: 100%; display: block; cursor: pointer; }
+        .like-heart-ani { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); color: white; font-size: 80px; transition: 0.3s; pointer-events: none; text-shadow: 0 0 15px rgba(0,0,0,0.3); z-index: 5; }
+
+        /* NAV */
+        nav { position: absolute; bottom: 0; width: 100%; height: 65px; background: white; display: flex; justify-content: space-around; align-items: center; border-top: 2px solid #eee; z-index: 100; }
+        .nav-btn { font-size: 28px; cursor: pointer; background: none; border: none; }
+        
+        /* PERFIL */
+        .profile-header { padding: 20px; text-align: center; border-bottom: 1px solid #eee; }
+        .profile-pic { width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--kids-pink); object-fit: cover; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+        .grid-item { aspect-ratio: 1; background: #eee; overflow: hidden; }
+        .grid-item img, .grid-item video { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="login-screen">
+        <h1 style="color: var(--kids-pink); font-size: 45px; margin-bottom: 0;">InstaKids</h1>
+        <p style="color: var(--kids-blue); margin-top: 0;">O seu mundo colorido! ✨</p>
+        <input type="number" id="age-input" class="input-box" placeholder="Sua idade">
+        <input type="text" id="name-input" class="input-box" placeholder="Nome de usuário">
+        <button onclick="startApp()" style="background:var(--kids-green); color:white; border:none; padding:15px 40px; border-radius:25px; cursor:pointer; font-weight:bold; font-size:16px;">ENTRAR NO INSTAKIDS</button>
+    </div>
+
+    <div id="home" class="screen active">
+        <header style="padding:15px; border-bottom:1px solid #eee; font-weight:bold; color:var(--kids-pink); font-size:24px; text-align:center;">InstaKids</header>
+        <div id="feed-list">
+            <div style="padding: 40px; text-align: center; color: #888;">
+                <p style="font-size: 40px;">📸</p>
+                Ainda não há nada por aqui. Poste sua primeira foto!
+            </div>
+        </div>
+    </div>
+
+    <div id="reels-screen" class="screen" style="background:#000;">
+        <div id="live-badge" style="position:absolute; top:20px; left:20px; background:red; color:white; padding:5px 10px; border-radius:5px; font-weight:bold; display:none; z-index:10;">🔴 AO VIVO</div>
+        <video id="camera-preview" style="width:100%; height:100%; object-fit:cover;" autoplay playsinline muted></video>
+        <div style="position:absolute; bottom:100px; width:100%; display:flex; justify-content:center; gap:20px; z-index:20;">
+            <button onclick="toggleLive()" style="background:red; color:white; border:none; padding:10px 20px; border-radius:15px; font-weight:bold;">LIVE</button>
+            <button onclick="takePhoto()" style="width:65px; height:65px; border-radius:50%; border:5px solid white; background:transparent; cursor:pointer;"></button>
+        </div>
+    </div>
+
+    <div id="profile" class="screen">
+        <div class="profile-header">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="profile-pic">
+            <h3 id="p-name" style="margin: 10px 0 0;">Usuário</h3>
+            <p id="p-age" style="margin: 0; color: #888;">0 anos</p>
+            <div style="margin-top: 10px; display: flex; justify-content: center; gap: 20px;">
+                <span><b>0</b><br>Posts</span>
+                <span><b>1.2k</b><br>Seguidores</span>
+            </div>
+        </div>
+        <div class="grid" id="profile-grid"></div>
+    </div>
+
+    <nav>
+        <button class="nav-btn" onclick="changeScreen('home')">🏠</button>
+        <button class="nav-btn" onclick="alert('Explorar em breve!')">🔍</button>
+        <button class="nav-btn" onclick="changeScreen('reels-screen')">🎬</button>
+        <button class="nav-btn" onclick="takePhoto()">📸</button>
+        <button class="nav-btn" onclick="changeScreen('profile')">👤</button>
+    </nav>
+</div>
+
+<script>
+    let myName, myAge, stream, isLive = false;
+
+    function startApp() {
+        myAge = document.getElementById('age-input').value;
+        myName = document.getElementById('name-input').value;
+        if(myAge >= 15) return alert("O InstaKids é apenas para menores de 15 anos!");
+        if(!myName) return alert("Por favor, digite um nome!");
+        
+        document.getElementById('p-name').innerText = myName;
+        document.getElementById('p-age').innerText = myAge + " anos";
+        document.getElementById('login-screen').style.display = 'none';
+    }
+
+    async function changeScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'reels-screen') {
+            stream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+            document.getElementById('camera-preview').srcObject = stream;
+        } else if(stream) {
+            stream.getTracks().forEach(t => t.stop());
+            document.getElementById('live-badge').style.display = 'none';
+            isLive = false;
+        }
+    }
+
+    function toggleLive() {
+        isLive = !isLive;
+        document.getElementById('live-badge').style.display = isLive ? 'block' : 'none';
+        if(isLive) alert("Você está AO VIVO no InstaKids! 🔴");
+    }
+
+    async function takePhoto() {
+        const s = await navigator.mediaDevices.getUserMedia({video: true});
+        const v = document.createElement('video'); v.srcObject = s; await v.play();
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        const img = c.toDataURL('image/png');
+        
+        postToInstaKids(img);
+        s.getTracks().forEach(t => t.stop());
+        alert("Publicado com sucesso! ❤️");
+        changeScreen('home');
+    }
+
+    function postToInstaKids(url) {
+        const id = Date.now();
+        const feed = document.getElementById('feed-list');
+        if(feed.innerText.includes("Ainda não há nada")) feed.innerHTML = "";
+        
+        const post = document.createElement('div');
+        post.className = 'post';
+        post.innerHTML = `
+            <div style="padding:10px"><b>${myName}</b> • InstaKids</div>
+            <div style="position:relative">
+                <img src="${url}" class="post-img" ondblclick="likePost('${id}')">
+                <div class="like-heart-ani" id="ani-${id}">❤️</div>
+            </div>
+            <div style="padding:10px">
+                <span id="heart-${id}" onclick="likePost('${id}')" style="font-size:25px; cursor:pointer; color:gray;">❤️</span>
+                <br>
+                <b id="count-${id}">0</b> curtidas
+            </div>
+        `;
+        feed.prepend(post);
+
+        const grid = document.getElementById('profile-grid');
+        const item = document.createElement('div');
+        item.className = 'grid-item';
+        item.innerHTML = `<img src="${url}">`;
+        grid.prepend(item);
+    }
+
+    function likePost(id) {
+        const heart = document.getElementById('heart-' + id);
+        const ani = document.getElementById('ani-' + id);
+        const count = document.getElementById('count-' + id);
+        
+        heart.style.color = 'red';
+        ani.style.transform = 'translate(-50%, -50%) scale(1.5)';
+        ani.style.opacity = '1';
+        count.innerText = parseInt(count.innerText) + 1;
+
+        setTimeout(() => {
+            ani.style.transform = 'translate(-50%, -50%) scale(0)';
+            ani.style.opacity = '0';
+        }, 500);
+    }
+</script>
+</body>
+</html>
